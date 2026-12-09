@@ -1,3 +1,9 @@
+import {
+  formatLessonBody,
+  getCourseTemplate,
+  getLessonsForCourseTemplate,
+} from "./curriculum";
+
 export type Tier = {
   name: string;
   slug: string;
@@ -167,13 +173,22 @@ export function coursesForTier(programSlug: string, tierSlug: string) {
   const { program, tier } = found;
   const count = Math.max(tier.courses, 1);
   const lessonsPer = Math.max(1, Math.floor(tier.lessons / count));
+
   return Array.from({ length: count }, (_, i) => {
-    const n = i + 1;
+    const template = getCourseTemplate(
+      programSlug,
+      tierSlug,
+      i,
+      count,
+      program.title,
+      tier.name
+    );
+    const lessonCount = lessonsPer + (i < tier.lessons % count ? 1 : 0);
     return {
-      slug: `course-${n}`,
-      title: `${program.title} · ${tier.name} · Course ${n}`,
-      lessons: lessonsPer + (i < tier.lessons % count ? 1 : 0),
-      description: `Structured lessons on ${program.title.toLowerCase()} at the ${tier.name.toLowerCase()} level.`,
+      slug: `course-${i + 1}`,
+      title: template.title,
+      lessons: lessonCount,
+      description: template.description,
     };
   });
 }
@@ -183,15 +198,27 @@ export function lessonsForCourse(
   tierSlug: string,
   courseSlug: string
 ) {
+  const found = getTier(programSlug, tierSlug);
+  if (!found) return [];
+  const { program, tier } = found;
   const courses = coursesForTier(programSlug, tierSlug);
-  const course = courses.find((c) => c.slug === courseSlug);
-  if (!course) return [];
-  return Array.from({ length: course.lessons }, (_, i) => {
-    const n = i + 1;
-    return {
-      slug: `lesson-${n}`,
-      title: `Lesson ${n}: Core concept ${n}`,
-      body: `This is lesson ${n} of "${course.title}". Study the principle, practice the exercise, and note your observations for revision.`,
-    };
-  });
+  const courseIndex = courses.findIndex((c) => c.slug === courseSlug);
+  if (courseIndex < 0) return [];
+  const course = courses[courseIndex];
+
+  const template = getCourseTemplate(
+    programSlug,
+    tierSlug,
+    courseIndex,
+    Math.max(tier.courses, 1),
+    program.title,
+    tier.name
+  );
+  const lessons = getLessonsForCourseTemplate(template, course.lessons);
+
+  return lessons.map((lesson, i) => ({
+    slug: `lesson-${i + 1}`,
+    title: lesson.title,
+    body: formatLessonBody(lesson),
+  }));
 }
