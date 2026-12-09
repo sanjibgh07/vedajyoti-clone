@@ -54,7 +54,11 @@ export default async function CoursePage({
           {lessons.map((lesson) => (
             <article key={lesson.slug} className="lesson" id={lesson.slug}>
               <h3>{lesson.title}</h3>
-              <p className="prose">{lesson.body}</p>
+              {lesson.body.split("\n\n").map((para, idx) => (
+                <p key={idx} className="prose" style={{ marginTop: idx ? "0.75rem" : 0 }}>
+                  {para}
+                </p>
+              ))}
             </article>
           ))}
           {course.lessons > lessons.length && (
